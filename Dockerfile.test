@@ -35,9 +35,10 @@ RUN groupadd -g 1002 devops \
 
 # Set up the server
 WORKDIR /app
-COPY package.json tsconfig.json ./
+# The lock file goes in and `npm ci` obeys it, so the image holds the packages that were tested.
+COPY package.json package-lock.json tsconfig.json ./
 COPY src/ ./src/
-RUN npm install && npm run build && rm -rf src && npm prune --omit=dev
+RUN npm ci && npm run build && rm -rf src && npm prune --omit=dev
 
 # Create PSK directory
 RUN mkdir -p /etc/runostty
