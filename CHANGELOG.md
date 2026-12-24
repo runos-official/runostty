@@ -9,6 +9,21 @@ heading is exactly the pushed tag (`## vX.Y.Z` for a final, `## vX.Y.Z-rc.N` for
 candidate), so every released version needs a section here. `package.json` holds
 the version of the next final, and a candidate of it shares that number.
 
+## v0.1.1
+
+A maintenance release of the terminal server. The same commit shipped as the release candidate v0.1.1-rc.1.
+
+### Changed
+- The image installs the server's packages from the lock file, so it holds exactly the versions that were tested.
+
+### Fixed
+- The log entry of a refused terminal connection holds the path and the reason, without the query of the address.
+- The server handles the errors of each terminal connection and logs their code.
+
+## v0.1.1-rc.1
+
+Release candidate of v0.1.1: packages from the lock file, a shorter log entry for a refused connection, and error handling for each terminal connection. It moves the `dev` image tag.
+
 ## v0.1.0
 
 First versioned release of the terminal server. New terminal pods use it as the `latest` image. The same commit shipped as the release candidate v0.1.0-rc.1.
