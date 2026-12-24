@@ -7,10 +7,10 @@ The terminal server that powers RunOS workspaces. Each user in a RunOS cluster g
 
 ## What it does
 
-runostty gives every RunOS user an isolated, persistent workspace where they can:
+runostty gives every RunOS user a workspace of their own where they can:
 
 - **Run AI coding agents** — Claude Code, OpenAI Codex, Google Gemini CLI, and OpenCode are pre-installed and ready to go. Connect to a terminal, pick your agent, and start building.
-- **Monitor infrastructure** — DevOps users get k9s and kubectl for cluster visibility, scoped to their permissions.
+- **Monitor infrastructure** — k9s and kubectl are ready to look at and manage the cluster.
 - **Browse and download files** — HTTP endpoints let you list directories, read file contents, and download entire project directories as `.tar.gz` archives without needing a terminal session.
 
 ## Architecture
@@ -19,7 +19,7 @@ runostty gives every RunOS user an isolated, persistent workspace where they can
 ┌─────────────────────────────────────────────┐
 │  runostty pod (per user)                    │
 │                                             │
-│  Ubuntu 24.04 + Node.js 22                  │
+│  Ubuntu 24.04 + Node.js 24                  │
 │  ┌─────────────────────────────────────┐    │
 │  │  Hono HTTP server — port 7681       │    │
 │  │  ├─ WS  /          → PTY terminal   │    │
@@ -37,7 +37,7 @@ runostty gives every RunOS user an isolated, persistent workspace where they can
 │  dev (1001) — coding agents, projects       │
 │  devops (1002) — k9s, kubectl, cluster ops  │
 │                                             │
-│  /home/dev/project/  ← PVC-backed storage   │
+│  /home/dev, /home/devops ← live in the pod  │
 └─────────────────────────────────────────────┘
 ```
 
@@ -45,15 +45,26 @@ runostty gives every RunOS user an isolated, persistent workspace where they can
 
 When you launch a workspace through RunOS, the platform:
 
-1. **Spins up your pod** with a runostty container and a persistent volume for your home directory.
+1. **Spins up your pod** with a runostty container. Your home directories live in the pod, not on a volume of their own.
 2. **Mounts the session gate's PUBLIC key** into the pod. There is no shared secret: the pod verifies a signed, single-use session pass that the RunOS control plane minted for one person and this workspace.
 3. **Connects you** via the RunOS frontend, which opens a WebSocket to your pod's terminal server.
 
 From there you can open terminal sessions as the `dev` user (for coding) or `devops` user (for cluster operations). The client can pass a base64-encoded init command via `?cmd=` to automatically launch the right tool on connect.
 
-### Persistent storage
+### Your files: push your work to git first
 
-Home directories are backed by PVCs. On first boot (or after an image upgrade), runostty restores a skeleton home directory with pre-installed CLI tools so everything works out of the box. Your projects, configs, and shell history persist across pod restarts.
+**The home directories are temporary.** They live as long as the pod does, so push everything you want to keep to git.
+
+| What happens | `/home/dev` and `/home/devops` |
+|---|---|
+| Only the container restarts, in the same pod | Kept. Open terminals end. |
+| A new pod starts: you reinstall the terminal, or the pod is deleted, evicted or moved to another node | **Lost.** The new pod starts with empty home directories. |
+
+Files outside the two home directories, such as packages you installed on the system, are lost already when the container restarts.
+
+Each home directory is a Kubernetes `emptyDir` with a limit of 2 GiB. Kubernetes can evict a pod that goes over the limit, and the files are then lost too.
+
+When a pod starts, runostty fills the empty home directories with the pre-installed CLI tools and their settings, so everything works out of the box.
 
 ### File management API
 

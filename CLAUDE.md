@@ -67,7 +67,7 @@ browser's history and any leaked `Referer`.
 
 ### Container lifecycle
 
-The Dockerfile builds TS during `docker build`, then prunes devDeps. At runtime, `entrypoint.sh` restores skeleton home directories from `/opt/runostty-skel*` onto PVC mounts (handles fresh PVCs and image upgrades), sets up RunOS CLI auth, generates kubeconfig for devops, then execs `node /app/dist/server.js`.
+The Dockerfile builds TS during `docker build`, then prunes devDeps. At runtime, `entrypoint.sh` fills empty home directories from `/opt/runostty-skel*` (in RunOS they are `emptyDir` volumes: a container restart keeps them, a new pod starts empty), sets up RunOS CLI auth, generates kubeconfig for devops, then execs `node /app/dist/server.js`.
 
 ## Code Style
 
