@@ -51,6 +51,11 @@ const wss = new WebSocketServer({
 });
 
 wss.on('connection', (ws, req) => {
+  // Stays the first line: it covers a refused connection and a terminal alike. ws closes the
+  // connection itself. Only the code is logged, never what the client sent.
+  ws.on('error', (err: NodeJS.ErrnoException) => {
+    logger.warn({ code: err.code }, 'WebSocket error');
+  });
   // authenticateWs logs the path and the reason of a refusal.
   if (!authenticateWs(req)) {
     ws.close(4401, 'Unauthorized');
