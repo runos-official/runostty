@@ -1,13 +1,10 @@
 import { Hono } from 'hono';
-import fs from 'fs';
 import path from 'path';
 import { authMiddleware } from './auth';
 import { safePath } from './pathguard';
 import { logger } from './logger';
+import { listDirectory, readFile } from './userFiles';
 import type { AppEnv } from './types';
-
-/** Maximum file size for content reads (50MB). */
-const MAX_FILE_SIZE = 50 * 1024 * 1024;
 
 /** Extension-to-MIME-type mapping for common file types. */
 const MIME_TYPES: Record<string, string> = {
@@ -40,13 +37,42 @@ function getMimeType(filePath: string): string {
   return MIME_TYPES[ext] || 'application/octet-stream';
 }
 
+/** The answer for a read that did not work. Null for a fault that belongs in the log. */
+function refusal(
+  code: string,
+  what: 'Directory' | 'File',
+): { error: string; status: 400 | 403 | 404 | 413 } | null {
+  switch (code) {
+    case 'EACCES':
+    case 'EPERM':
+      return { error: 'Permission denied', status: 403 };
+    case 'ENOENT':
+    case 'ENOTDIR':
+    case 'ELOOP':
+    case 'ENAMETOOLONG':
+    case 'ERR_INVALID_ARG_VALUE':
+      return { error: `${what} not found`, status: 404 };
+    case 'NOT_A_DIRECTORY':
+      return { error: 'Path is not a directory', status: 400 };
+    case 'IS_A_DIRECTORY':
+      return { error: 'Path is a directory, use /files endpoint', status: 400 };
+    case 'NOT_A_FILE':
+      return { error: 'Path is not a regular file', status: 400 };
+    case 'TOO_LARGE':
+      return { error: 'File too large (max 50MB)', status: 413 };
+    default:
+      return null;
+  }
+}
+
 const app = new Hono<AppEnv>();
 
 /**
  * GET /files — Lists directory contents within the user's home directory.
  * Returns JSON array of entries with name, type, size, and modified timestamp.
+ * The read runs with the rights of the target user (userFiles.ts).
  */
-app.get('/files', authMiddleware, (c) => {
+app.get('/files', authMiddleware, async (c) => {
   const userCfg = c.get('userCfg');
   const dir = c.req.query('dir') || userCfg.home;
 
@@ -55,54 +81,23 @@ app.get('/files', authMiddleware, (c) => {
     return c.json({ error: 'Forbidden: path outside allowed directory' }, 403);
   }
 
-  let stat: fs.Stats;
-  try {
-    stat = fs.statSync(resolved);
-  } catch {
-    return c.json({ error: 'Directory not found' }, 404);
-  }
-
-  if (!stat.isDirectory()) {
-    return c.json({ error: 'Path is not a directory' }, 400);
-  }
-
-  let entries: fs.Dirent[];
-  try {
-    entries = fs.readdirSync(resolved, { withFileTypes: true });
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : String(err);
-    logger.error({ dir: resolved, error: message }, 'Failed to read directory');
+  const read = await listDirectory(userCfg, resolved);
+  if ('error' in read) {
+    const refused = refusal(read.error, 'Directory');
+    if (refused) return c.json({ error: refused.error }, refused.status);
+    logger.error({ dir: resolved, error: read.error }, 'Failed to read directory');
     return c.json({ error: 'Failed to read directory' }, 500);
   }
 
-  const items = entries.map((entry) => {
-    const fullPath = path.join(resolved, entry.name);
-    try {
-      const entryStat = fs.statSync(fullPath);
-      return {
-        name: entry.name,
-        type: entry.isDirectory() ? ('dir' as const) : ('file' as const),
-        size: entryStat.size,
-        modified: entryStat.mtime.toISOString(),
-      };
-    } catch {
-      return {
-        name: entry.name,
-        type: entry.isDirectory() ? ('dir' as const) : ('file' as const),
-        size: 0,
-        modified: null,
-      };
-    }
-  });
-
-  return c.json(items);
+  return c.json(read.items);
 });
 
 /**
  * GET /files/content — Returns the content of a file within the user's home directory.
  * Sets appropriate Content-Type based on file extension. Rejects files over 50MB.
+ * The read runs with the rights of the target user (userFiles.ts).
  */
-app.get('/files/content', authMiddleware, (c) => {
+app.get('/files/content', authMiddleware, async (c) => {
   const userCfg = c.get('userCfg');
   const filePath = c.req.query('path');
 
@@ -115,36 +110,20 @@ app.get('/files/content', authMiddleware, (c) => {
     return c.json({ error: 'Forbidden: path outside allowed directory' }, 403);
   }
 
-  let stat: fs.Stats;
-  try {
-    stat = fs.statSync(resolved);
-  } catch {
-    return c.json({ error: 'File not found' }, 404);
-  }
-
-  if (stat.isDirectory()) {
-    return c.json({ error: 'Path is a directory, use /files endpoint' }, 400);
-  }
-
-  if (stat.size > MAX_FILE_SIZE) {
-    return c.json({ error: 'File too large (max 50MB)' }, 413);
-  }
-
-  let content: Buffer;
-  try {
-    content = fs.readFileSync(resolved);
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : String(err);
-    logger.error({ path: resolved, error: message }, 'Failed to read file');
+  const read = await readFile(userCfg, resolved);
+  if ('error' in read) {
+    const refused = refusal(read.error, 'File');
+    if (refused) return c.json({ error: refused.error }, refused.status);
+    logger.error({ path: resolved, error: read.error }, 'Failed to read file');
     return c.json({ error: 'Failed to read file' }, 500);
   }
 
   const mimeType = getMimeType(resolved);
 
-  return new Response(new Uint8Array(content), {
+  return new Response(new Uint8Array(read.content), {
     headers: {
       'Content-Type': mimeType,
-      'Content-Length': stat.size.toString(),
+      'Content-Length': read.content.length.toString(),
     },
   });
 });

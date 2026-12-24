@@ -57,7 +57,8 @@ browser's history and any leaked `Referer`.
 
 - **auth.ts** — session-pass admission: `authenticateWs()` for the WebSocket, `authMiddleware` for HTTP (sets `userCfg` on context), both delegating to `sessionPass.ts`, which verifies the Ed25519 signature against the mounted gate keys and checks the pass names THIS workspace
 - **terminal.ts** — `handleConnection()`: spawns PTY as the target user, sanitised env (allowlist only), validated resize messages (clamped to 500x200), 1MB message size limit, kills process group on close
-- **files.ts** — directory listing and file content endpoints, scoped to user's home dir, proper error handling on fs operations
+- **files.ts** — directory listing and file content endpoints, scoped to user's home dir, proper error handling on fs operations; the reads run in a child process with the target user's uid and gid
+- **userFiles.ts**, **fileWorker.ts** — start that child process and the script it runs; the script imports only Node.js built-ins, because the unit tests start it as TypeScript
 - **download.ts** — streams `tar czf` of `/home/<user>/project/<name>` directly to response, 60s tar timeout, sanitised Content-Disposition
 - **pathguard.ts** — `safePath()` validates paths stay within allowed base (resolves symlinks)
 - **users.ts** — user config: `dev` (uid 1001) and `devops` (uid 1002)

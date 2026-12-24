@@ -116,6 +116,10 @@ describe('server integration', () => {
               'echo "console.log(1)" > /home/dev/project/myapp/index.ts',
               'echo "# MyApp" > /home/dev/project/myapp/README.md',
               'chown -R dev:dev /home/dev',
+              // Inside the home, but not readable for dev.
+              'mkdir -m 700 /home/dev/closed',
+              'echo "x" > /home/dev/closed.txt',
+              'chmod 600 /home/dev/closed.txt',
               'exec node /app/dist/server.js',
             ].join(' && '),
           ])
@@ -252,6 +256,16 @@ describe('server integration', () => {
       const res = await fetch(`${baseUrl}/files/content?path=/home/dev/nope.txt`, httpAuth());
       expect(res.status).toBe(404);
     });
+  });
+
+  describe('the rights of the target user', () => {
+    it.each(['/files?dir=/home/dev/closed', '/files/content?path=/home/dev/closed.txt'])(
+      'answers 403 for what dev may not read: %s',
+      async (address) => {
+        const res = await fetch(`${baseUrl}${address}`, httpAuth());
+        expect(res.status).toBe(403);
+      },
+    );
   });
 
   // --- Download ---
