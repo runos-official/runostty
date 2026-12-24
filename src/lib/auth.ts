@@ -34,7 +34,9 @@ export function authenticateWs(req: IncomingMessage): boolean {
   if (!result.ok) {
     // The reason stays in the workspace's own log. The client gets a close code and nothing else:
     // distinct messages would tell a prober which guess was closer.
-    logger.warn({ reason: result.reason }, 'Session pass refused');
+    // Only the path: a client can put anything in the query, and the log is no place for it.
+    const path = req.url?.split('?')[0];
+    logger.warn({ path, reason: result.reason }, 'Session pass refused');
     return false;
   }
   return true;

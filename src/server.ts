@@ -51,8 +51,8 @@ const wss = new WebSocketServer({
 });
 
 wss.on('connection', (ws, req) => {
+  // authenticateWs logs the path and the reason of a refusal.
   if (!authenticateWs(req)) {
-    logger.warn({ url: req.url }, 'WebSocket auth rejected');
     ws.close(4401, 'Unauthorized');
     return;
   }
