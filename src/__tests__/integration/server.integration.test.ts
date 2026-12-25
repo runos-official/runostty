@@ -45,7 +45,7 @@ function mintPass(overrides: Partial<PassPayload> = {}): string {
     jti: (jtiCounter++).toString(16).padStart(32, '0'),
     iat: now - 5,
     exp: now + 50,
-    aid: 'rjwrn',
+    aid: 'acct0',
     cid: 'itest',
     sub: IDENTITY.uid,
     kind: 'ws.terminal',

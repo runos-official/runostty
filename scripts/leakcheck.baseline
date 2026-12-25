@@ -1,4 +1,4 @@
-# leakcheck baseline (leakcheck v1.2.1)
+# leakcheck baseline (leakcheck v1.6.1)
 #
 # WHAT THIS FILE IS
 # Every line below is an internal identifier that is ALREADY PUBLISHED in this
@@ -12,5 +12,3 @@
 #
 # Columns are tab separated: <path> <kind> <token>
 # Regenerate with: make leakcheck-update
-src/__tests__/integration/server.integration.test.ts	id	rjwrn
-src/lib/sessionPass.test.ts	id	rjwrn
