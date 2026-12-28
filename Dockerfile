@@ -109,7 +109,7 @@ WORKDIR /home/dev
 ARG CLAUDE_VER=4
 RUN curl -fsSL https://claude.ai/install.sh | bash
 
-ARG RUNOS_VER=8
+ARG RUNOS_VER=9
 ARG RUNOS_ENV=dev
 ENV RUNOS_ENV=${RUNOS_ENV}
 RUN curl -fsSL https://get.${RUNOS_ENV}.runos.com/cli.sh | bash
@@ -122,6 +122,12 @@ USER root
 # Stage home directories so entrypoint can restore them on fresh PVC
 RUN cp -a /home/dev /opt/runostty-skel
 RUN cp -a /home/devops /opt/runostty-skel-devops
+
+# The passphrase file of the RunOS CLI: the entrypoint makes it, and each login shell reads it.
+# The image itself must not hold one, because everybody would have the same.
+COPY --chmod=755 image/lib/ /usr/local/lib/runostty/
+COPY --chmod=644 image/profile.d/ /etc/profile.d/
+RUN test -z "$(find /home /opt /root -name 'credential-passphrase*')"
 
 # Copy entrypoint
 COPY entrypoint.sh /entrypoint.sh

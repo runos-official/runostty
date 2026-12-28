@@ -66,6 +66,19 @@ Each home directory is a Kubernetes `emptyDir` with a limit of 2 GiB. Kubernetes
 
 When a pod starts, runostty fills the empty home directories with the pre-installed CLI tools and their settings, so everything works out of the box.
 
+### Sign in to RunOS from the terminal
+
+The `runos` CLI is installed, and you sign in yourself:
+
+1. Run `runos login` in a terminal.
+2. Open the address that it shows in your browser, and approve the code.
+
+`dev` and `devops` each have their own sign-in. The CLI keeps the sign-in in an encrypted file in the home directory of that user. It stays when only the container restarts. A new pod starts without it, so sign in again there.
+
+The workspace makes the passphrase of that file and sets it as `RUNOS_CREDENTIAL_PASSPHRASE` in each terminal. To use your own passphrase, run `runos logout` first, and set the variable before you sign in again.
+
+Run `runos logout` before you delete a workspace. Deleting the workspace does not end the sign-in. You can also end it in the RunOS Console.
+
 ### File management API
 
 Beyond the terminal, runostty exposes HTTP endpoints for programmatic file access:

@@ -25,19 +25,17 @@ mkdir -p /home/devops/.local/bin
 cp -an /opt/runostty-skel/.local/bin/runos /home/devops/.local/bin/runos 2>/dev/null || true
 chown -R devops:devops /home/devops/.local
 
-# First-time runos CLI setup (token is single-use, so only run once)
-if [ ! -d /home/dev/.runos ]; then
-    if [ "$RUNOS_ENV" = "dev" ]; then
-        su - dev -c "runos config env dev" 2>/dev/null || true
+# The RunOS CLI. Nobody is signed in by the container: each user runs `runos login`.
+for user in dev devops; do
+    # On every start: a home can be older than its passphrase file. Without the file only
+    # `runos login` stops working, so a failure here does not stop the terminal.
+    su - "$user" -c /usr/local/lib/runostty/cli-passphrase.sh > /dev/null 2>&1 \
+        || echo "Could not make the passphrase file of the RunOS CLI for $user"
+
+    if [ "$RUNOS_ENV" = "dev" ] && [ ! -d "/home/$user/.runos" ]; then
+        su - "$user" -c "runos config env dev" 2>/dev/null || true
     fi
-    if [ -n "$RUNOS_DEVICE_ID" ] && [ -n "$RUNOS_CLI_TOKEN" ]; then
-        su - dev -c "runos login preauth --device-id $RUNOS_DEVICE_ID --token $RUNOS_CLI_TOKEN" 2>/dev/null || true
-    fi
-    if [ -d /home/dev/.runos ]; then
-        cp -a /home/dev/.runos /home/devops/.runos
-        chown -R devops:devops /home/devops/.runos
-    fi
-fi
+done
 
 # Generate kubeconfig from in-cluster service account (k9s needs an explicit context)
 SA_DIR="/var/run/secrets/kubernetes.io/serviceaccount"

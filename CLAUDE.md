@@ -19,7 +19,7 @@ npm test               # Unit tests (vitest, fast, no Docker)
 npm run test:integration  # Integration tests (testcontainers, requires Docker)
 ```
 
-Unit tests (`npm test`) cover pathguard, auth, users, file routes, and download routes using temp directories. Integration tests (`npm run test:integration`) spin up a real container via `Dockerfile.test` (lightweight, no CLI tools) and test HTTP endpoints, WebSocket auth, terminal sessions, and file operations end-to-end. Pre-build the test image with `docker build -f Dockerfile.test -t runostty-test .` to speed up first runs.
+Unit tests (`npm test`) cover pathguard, auth, users, file routes, and download routes using temp directories. Integration tests (`npm run test:integration`) spin up a real container via `Dockerfile.test` (lightweight, no CLI tools) and test HTTP endpoints, WebSocket auth, terminal sessions, and file operations end-to-end. One of them runs `scripts/entrypoint_test.sh`, which checks `entrypoint.sh` as root in a container of its own. Pre-build the test image with `docker build -f Dockerfile.test -t runostty-test .` to speed up first runs.
 
 ### CI/CD
 
@@ -68,7 +68,7 @@ browser's history and any leaked `Referer`.
 
 ### Container lifecycle
 
-The Dockerfile builds TS during `docker build`, then prunes devDeps. At runtime, `entrypoint.sh` fills empty home directories from `/opt/runostty-skel*` (in RunOS they are `emptyDir` volumes: a container restart keeps them, a new pod starts empty), sets up RunOS CLI auth, generates kubeconfig for devops, then execs `node /app/dist/server.js`.
+The Dockerfile builds TS during `docker build`, then prunes devDeps. At runtime, `entrypoint.sh` fills empty home directories from `/opt/runostty-skel*` (in RunOS they are `emptyDir` volumes: a container restart keeps them, a new pod starts empty), makes the passphrase file of the RunOS CLI for each user (`image/lib/cli-passphrase.sh`, read by `image/profile.d/runos-cli.sh`), generates kubeconfig for devops, then execs `node /app/dist/server.js`.
 
 ## Code Style
 
