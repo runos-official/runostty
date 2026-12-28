@@ -9,6 +9,21 @@ heading is exactly the pushed tag (`## vX.Y.Z` for a final, `## vX.Y.Z-rc.N` for
 candidate), so every released version needs a section here. `package.json` holds
 the version of the next final, and a candidate of it shares that number.
 
+## v0.1.2
+
+You now sign in to the RunOS CLI in the terminal yourself. The same commit shipped as the release candidate v0.1.2-rc.1.
+
+### Changed
+- The terminal no longer signs in the RunOS CLI by itself. Run `runos login` once as `dev`, and once as `devops` if you use it. Open the address that it shows in your browser, and approve the code.
+- The CLI keeps the sign-in in an encrypted file in the home directory of that user. It stays when only the container restarts. A new pod starts without it, so sign in again there. `runos status` shows when the sign-in expires.
+- The container makes the passphrase of that file for each user when it starts. The README says how to use your own.
+- `GET /files` and `GET /files/content` read with the permissions of the target user, like the terminal and the download. A path that this user may not read answers 403, and a named pipe or another special file 400.
+- The README says when the files in the home directories are lost. Push the work that you want to keep to git.
+
+## v0.1.2-rc.1
+
+Release candidate of v0.1.2: sign in to the RunOS CLI with `runos login`, and file reads with the permissions of the target user. It moves the `dev` image tag.
+
 ## v0.1.1
 
 A maintenance release of the terminal server. The same commit shipped as the release candidate v0.1.1-rc.1.
