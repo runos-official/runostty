@@ -127,7 +127,7 @@ RUN cp -a /home/devops /opt/runostty-skel-devops
 # The image itself must not hold one, because everybody would have the same.
 COPY --chmod=755 image/lib/ /usr/local/lib/runostty/
 COPY --chmod=644 image/profile.d/ /etc/profile.d/
-RUN test -z "$(find /home /opt /root -name 'credential-passphrase*')"
+RUN test -z "$(find /home /opt /root -name '*credential-passphrase*')"
 
 # Copy entrypoint
 COPY entrypoint.sh /entrypoint.sh

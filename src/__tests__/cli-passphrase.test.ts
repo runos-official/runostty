@@ -89,7 +89,7 @@ describe('the image', () => {
     expect(dockerfile).toMatch(/^COPY --chmod=755 image\/lib\/ \/usr\/local\/lib\/runostty\/$/m);
     expect(dockerfile).toMatch(/^COPY --chmod=644 image\/profile\.d\/ \/etc\/profile\.d\/$/m);
     expect(dockerfile).not.toMatch(/^RUN .*cli-passphrase/m);
-    const check = `RUN test -z "$(find /home /opt /root -name 'credential-passphrase*')"`;
+    const check = `RUN test -z "$(find /home /opt /root -name '*credential-passphrase*')"`;
     expect(dockerfile.split(check)[0]).toContain(
       'RUN cp -a /home/devops /opt/runostty-skel-devops',
     );
